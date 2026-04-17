@@ -1,0 +1,66 @@
+services:
+  checkmk:
+    # Checkmk Ultimate (trial 30 hari, setelah itu jadi edisi terbatas).
+    # Image alternatif:
+    #   checkmk/check-mk-raw          -> Raw / Community, gratis selamanya
+    #   checkmk/check-mk-cloud        -> Cloud (SaaS-optimized)
+    #   checkmk/check-mk-ultimatemt   -> Ultimate Multi-Tenant (MSP)
+    image: ${CMK_IMAGE:-checkmk/check-mk-ultimate}:${CMK_VERSION:-2.4.0-latest}
+    container_name: ${CMK_CONTAINER_NAME:-checkmk-server}
+    hostname: ${CMK_HOSTNAME:-checkmk}
+    restart: unless-stopped
+
+    # Checkmk butuh banyak kapabilitas kernel untuk monitoring proses
+    # di dalam container. tmpfs untuk performa /omd/sites/<site>/tmp.
+    tmpfs:
+      - /opt/omd/sites/${CMK_SITE:-cmk}/tmp:uid=1000,gid=1000
+
+    ulimits:
+      nofile:
+        soft: 1024
+        hard: 1024
+
+    environment:
+      # Nama site (instance monitoring) di dalam Checkmk
+      CMK_SITE_ID: ${CMK_SITE:-cmk}
+      # Password untuk user admin (cmkadmin)
+      CMK_PASSWORD: ${CMK_PASSWORD:-ChangeMe_S3cret!}
+      # Mail relay opsional (bisa dikosongkan)
+      MAIL_RELAY_HOST: ${CMK_MAIL_RELAY:-}
+      TZ: ${TZ:-Asia/Jakarta}
+
+    ports:
+      # Web UI (HTTP)  -> http://<host>:5000/<site>/
+      - "${CMK_HTTP_PORT:-5000}:5000"
+      # Agent Receiver (push mode + TLS agent registration) - opsional
+      - "${CMK_AGENT_RECEIVER_PORT:-8000}:8000"
+      # Livestatus (query API internal) - HANYA buka kalau diperlukan
+      # - "6557:6557"
+
+    volumes:
+      # Data Checkmk persisten: konfigurasi, history, RRD, dll.
+      - checkmk-sites:/omd/sites
+      # Agar setting /etc sistem site tersimpan
+      - checkmk-etc:/etc
+      # Opsional: taruh backup manual di sini
+      - ./backups:/backups
+
+    healthcheck:
+      test: ["CMD", "omd", "status", "${CMK_SITE:-cmk}"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+    # Docker logging agar log tidak membengkak
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+volumes:
+  checkmk-sites:
+    name: ${CMK_CONTAINER_NAME:-checkmk-server}-sites
+  checkmk-etc:
+    name: ${CMK_CONTAINER_NAME:-checkmk-server}-etc

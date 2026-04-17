@@ -1,0 +1,16 @@
+# Environment variables (berisi password!)
+.env
+
+# Backup Checkmk
+backups/*
+!backups/.gitkeep
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Editor
+.idea/
+.vscode/
+*.swp
+*.swo
