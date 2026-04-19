@@ -232,6 +232,8 @@ Semua diatur via multiple notification rule dengan kondisi **"Duration of proble
     -d '{"host_name":"server-a","service_description":"CPU utilization","type":"single_metric","metric_id":"util","time_range":{"start":"2026-04-10T00:00:00Z","end":"2026-04-17T00:00:00Z"}}'
   ```
 
+Panduan lengkap integrasi (Bearer, status service, `metric_id` / `graph_id`, chatbot): [REST-API-INTEGRATION.md](REST-API-INTEGRATION.md).
+
 Automation user dibuat di `Setup → Users → Add user` dengan role `admin` + **Automation secret**.
 
 ---

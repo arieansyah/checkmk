@@ -18,8 +18,9 @@ Proyek ini memakai **Docker Compose** sehingga instalasi cukup satu perintah.
 7. [Getting Started umum — step-by-step](docs/INSTALLATION.md)
 8. [Install Agent di Server A & B](docs/AGENT-SETUP.md)
 9. [Panduan monitoring CPU/RAM/Disk/Service](docs/MONITORING-GUIDE.md)
-9. [Perintah `make` yang tersedia](#-perintah-make-helper)
-10. [Troubleshooting](#-troubleshooting)
+10. [Integrasi REST API (chatbot, metrik)](docs/REST-API-INTEGRATION.md)
+11. [Perintah `make` yang tersedia](#-perintah-make-helper)
+12. [Troubleshooting](#-troubleshooting)
 
 ---
 
@@ -27,12 +28,12 @@ Proyek ini memakai **Docker Compose** sehingga instalasi cukup satu perintah.
 
 Dari halaman [checkmk.com/free-trial?product=self-hosted&platform=docker](https://checkmk.com/free-trial?product=self-hosted&platform=docker):
 
-| Hal | Catatan |
-|---|---|
-| **Edisi trial** | **Checkmk Ultimate** — self-hosted, **30 hari trial penuh**, setelahnya otomatis turun ke fitur terbatas (tetap bisa dipakai untuk monitor <750 service). |
-| **Platform Docker** | Image resmi: `checkmk/check-mk-ultimate` (trial) — proyek ini default memakainya. |
-| **Edisi alternatif** | `checkmk/check-mk-ultimatemt` (multi-tenant / MSP), `checkmk/check-mk-cloud`, `checkmk/check-mk-raw` (open source, gratis). |
-| **Registrasi** | Trial butuh email di halaman checkmk.com (untuk download paket agent premium, misal ada). Image Docker bisa langsung di-pull tanpa login. |
+| Hal                             | Catatan                                                                                                                                                                                                                   |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Edisi trial**                 | **Checkmk Ultimate** — self-hosted, **30 hari trial penuh**, setelahnya otomatis turun ke fitur terbatas (tetap bisa dipakai untuk monitor <750 service).                                                                 |
+| **Platform Docker**             | Image resmi: `checkmk/check-mk-ultimate` (trial) — proyek ini default memakainya.                                                                                                                                         |
+| **Edisi alternatif**            | `checkmk/check-mk-ultimatemt` (multi-tenant / MSP), `checkmk/check-mk-cloud`, `checkmk/check-mk-raw` (open source, gratis).                                                                                               |
+| **Registrasi**                  | Trial butuh email di halaman checkmk.com (untuk download paket agent premium, misal ada). Image Docker bisa langsung di-pull tanpa login.                                                                                 |
 | **Fitur kunci Ultimate vs Raw** | Agent bakery (build paket agent otomatis), reporting PDF terjadwal, SLA & availability report advanced, Event Correlation, predictive monitoring, service distribution, dashboard premium, REST API penuh, LDAP/SAML SSO. |
 
 ### Rekomendasi untuk project Anda
@@ -47,12 +48,14 @@ Proyek ini default memakai **Checkmk Ultimate (trial 30 hari)** karena Anda memi
   - Turun ke edisi **Raw** (gratis selamanya) dengan mengubah `CMK_IMAGE=checkmk/check-mk-raw` di `.env` lalu restore backup.
 
 > Switch edisi: edit `.env` → ubah `CMK_IMAGE`, contoh:
+>
 > ```
 > CMK_IMAGE=checkmk/check-mk-raw         # gratis selamanya
 > CMK_IMAGE=checkmk/check-mk-ultimate    # trial / lisensi Ultimate (default)
 > CMK_IMAGE=checkmk/check-mk-ultimatemt  # multi-tenant
 > CMK_IMAGE=checkmk/check-mk-cloud       # Cloud
 > ```
+>
 > Lalu: `make update`. Data site akan otomatis di-convert Checkmk saat startup.
 
 ---
@@ -176,6 +179,7 @@ make clean         # HATI-HATI: hapus container + semua volume
 ## Troubleshooting
 
 ### 1. Tidak bisa akses `http://host:5000/cmk/`
+
 ```bash
 docker compose ps              # pastikan STATUS = Up (healthy)
 make logs                      # cek error
@@ -186,23 +190,27 @@ sudo firewall-cmd --add-port=5000/tcp --permanent && sudo firewall-cmd --reload 
 ```
 
 ### 2. Lupa password `cmkadmin`
+
 ```bash
 # Ubah CMK_PASSWORD di .env, lalu:
 make password
 ```
 
 ### 3. Host tampil "Check_MK agent not responding"
+
 - Pastikan agent sudah terinstall di target (lihat `docs/AGENT-SETUP.md`).
 - Dari host Docker, cek konektivitas: `nc -vz <ip-target> 6556`.
 - Jika TLS diaktifkan, host **harus** diregistrasi (`cmk-agent-ctl register …`).
 
 ### 4. Container restart terus
+
 ```bash
 docker compose logs --tail=200 checkmk
 # Umumnya: konflik port, kapasitas shm/tmpfs, atau password terlalu pendek (<12 karakter).
 ```
 
 ### 5. Ingin backup otomatis
+
 ```bash
 # Taruh cron di host:
 0 3 * * * cd /Users/borneo/Roots/CheckMK && /usr/bin/make backup >> /var/log/checkmk-backup.log 2>&1
